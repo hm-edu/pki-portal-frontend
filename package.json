@@ -44,7 +44,7 @@
     "react-dom": "19.3.1",
     "react-moment": "2.0.2",
     "sass": "1.108.2",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "unidecode": "1.1.0"
   },
   "devDependencies": {
