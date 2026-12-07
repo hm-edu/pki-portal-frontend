@@ -30,6 +30,23 @@ describe("eab", () => {
         cy.get("#new").should("be.visible");
         cy.get("[data-id=\"Test\"] > .MuiDataGrid-cell--textLeft > .MuiButtonBase-root").should("be.visible").and("contain", "Löschen").click();
     });
+    it("eab loggedin invalid comment", () => {
+        cy.viewport(1280, 1024);
+        cy.login().as("getSession");
+        cy.intercept("POST", "https://eab.api.hm.edu/portal.v1.EabService/ListKeys", {
+            statusCode: 200,
+            body: {},
+        }).as("getEab");
+        cy.visit("/eab");
+        cy.wait(["@getSession", "@getEab"]);
+        cy.get("input[type=\"text\"]").last().type("<script>");
+        cy.get(".MuiFormHelperText-root").should("be.visible").and("contain", "Der Kommentar darf nur");
+        cy.get("#new").should("be.disabled");
+        cy.get("input[type=\"text\"]").last().clear();
+        cy.get("input[type=\"text\"]").last().type("test.hm.edu");
+        cy.get(".MuiFormHelperText-root").should("not.exist");
+        cy.get("#new").should("be.enabled");
+    });
     it("eab loggedin error loading", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");

@@ -21,15 +21,15 @@ import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef, type GridPaginationModel, type GridSlots } from "@mui/x-data-grid";
 import { deDE } from "@mui/x-data-grid/locales";
 import * as Sentry from "@sentry/nextjs";
-import isValidDomain from "is-valid-domain";
 import { useSession } from "next-auth/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { type Domain } from "@/api/gen/portal/v1/domains_pb";
+import { CreateDomainRequestSchema, type Domain } from "@/api/gen/portal/v1/domains_pb";
 import { type SslCertificate } from "@/api/gen/portal/v1/ssl_pb";
 import { Code, domainsClient, hasCode, sslClient } from "@/components/api";
 import DelegationModal from "@/components/DelegationModal";
 import { dataGridStyle } from "@/components/theme";
+import { isValid } from "@/components/validation";
 import { QuickSearchToolbar } from "@/components/toolbar";
 
 export default function Domains() {
@@ -91,7 +91,7 @@ export default function Domains() {
         event.preventDefault();
         setCreateError(undefined);
         const fqdn = newDomain.current!.value as string;
-        if (!isValidDomain(fqdn)) {
+        if (!isValid(CreateDomainRequestSchema, { fqdn })) {
             setCreateError("Bitte geben Sie einen gültigen Domainnamen ein!");
             return;
         }
@@ -383,7 +383,7 @@ export default function Domains() {
                         setCreateError("Diese Domain existiert bereits!");
                         return;
                     }
-                    if (!isValidDomain(fqdn)) {
+                    if (!isValid(CreateDomainRequestSchema, { fqdn })) {
                         setCreateError("Bitte geben Sie einen gültigen Domainnamen ein!");
                         return;
                     }
