@@ -39,8 +39,9 @@ describe("user", () => {
     it("user loggedin empty", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://pki.api.hm.edu/smime/?email=max%40mustermann.de", {
+        cy.intercept("POST", "https://pki.api.hm.edu/portal.v1.SmimeService/ListCertificates", {
             statusCode: 200,
+            body: {},
         }).as("getUser");
         cy.visit("/user");
         cy.wait(["@getSession", "@getUser"]);
@@ -50,8 +51,9 @@ describe("user", () => {
     it("user loggedin error loading", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://pki.api.hm.edu/smime/?email=max%40mustermann.de", {
+        cy.intercept("POST", "https://pki.api.hm.edu/portal.v1.SmimeService/ListCertificates", {
             statusCode: 500,
+            body: { code: "internal", message: "internal error" },
         }).as("getUser");
         cy.visit("/user");
         cy.wait(["@getSession", "@getUser"]);

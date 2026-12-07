@@ -9,11 +9,12 @@ import Typography from "@mui/material/Typography";
 import { type FormEvent, useState } from "react";
 import Moment from "react-moment";
 
-import { type ModelsEAB } from "@/api/eab/api";
+import { type ExternalAccountKey } from "@/api/gen/portal/v1/eab_pb";
+import { toDate } from "@/components/api";
 import EabRecommendation from "@/components/EabRecommendation";
 
 interface TokenDetailsProps {
-    token: ModelsEAB | undefined;
+    token: ExternalAccountKey | undefined;
 }
 
 const EabTokenDetails = ({ token }: TokenDetailsProps) => {
@@ -43,11 +44,11 @@ const EabTokenDetails = ({ token }: TokenDetailsProps) => {
                 </TableRow>
                 <TableRow>
                     <TableCell sx={{ width: "200px", ...tdStyle }} ><b>HMAC-Key</b></TableCell >
-                    <TableCell sx={tdStyle} >{token?.key_bytes && <code onDoubleClick={selectionHandler}>{token.key_bytes}</code>}</TableCell >
+                    <TableCell sx={tdStyle} >{token?.keyBytes && <code onDoubleClick={selectionHandler}>{token.keyBytes}</code>}</TableCell >
                 </TableRow>
                 <TableRow>
                     <TableCell sx={{ width: "200px", ...tdStyle }}><b>ACME Account verknüpft am:</b></TableCell >
-                    <TableCell sx={tdStyle} >{token?.bound_at && <Moment format="DD.MM.YYYY HH:mm">{token?.bound_at}</Moment>}</TableCell >
+                    <TableCell sx={tdStyle} >{token?.boundAt && <Moment format="DD.MM.YYYY HH:mm">{toDate(token.boundAt)}</Moment>}</TableCell >
                 </TableRow>
                 <TableRow>
                     <TableCell sx={tdStyle} colSpan={2}>

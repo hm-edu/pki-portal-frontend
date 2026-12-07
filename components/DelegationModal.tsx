@@ -8,13 +8,12 @@ import { DataGrid } from "@mui/x-data-grid";
 import { useSession } from "next-auth/react";
 import { type FormEvent, useRef, useState } from "react";
 
-import { type ModelDomain, DomainsApi } from "@/api/domains/api";
-import { Configuration } from "@/api/domains/configuration";
-import { Config } from "@/components/config";
+import { type Domain } from "@/api/gen/portal/v1/domains_pb";
+import { domainsClient } from "@/components/api";
 
 interface DelegationProps {
-    initDelegationDomain: ModelDomain;
-    onClose: (domain: ModelDomain) => void;
+    initDelegationDomain: Domain;
+    onClose: (domain: Domain) => void;
 }
 
 const DelegationModal = ({ initDelegationDomain, onClose }: DelegationProps) =>{
@@ -34,21 +33,20 @@ const DelegationModal = ({ initDelegationDomain, onClose }: DelegationProps) =>{
     const { data: session } = useSession();
     const [delegation, setDelegation] = useState(true);
 
-    function removeDelegation(id: number, delegation: number, setDomain: (domains: ModelDomain) => void, setError: (error: boolean) => void) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
-        api.domainsIdDelegationDelegationDelete(id, delegation).then((data) => {
-            setDomain(data.data);
+    function removeDelegation(id: number, delegation: number, setDomain: (domains: Domain) => void, setError: (error: boolean) => void) {
+        domainsClient(session?.accessToken).deleteDelegation({ id, delegation }).then((response) => {
+            if (response.domain) {
+                setDomain(response.domain);
+            }
         }).catch(() => {
             setError(true);
         });
     }
-    function addDelegation(id: number, user: string, setDomain: (domains: ModelDomain) => void, setError: (error: boolean) => void) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
-        const req = { "user": user };
-        api.domainsIdDelegationPost(id, req).then((data) => {
-            setDomain(data.data);
+    function addDelegation(id: number, user: string, setDomain: (domains: Domain) => void, setError: (error: boolean) => void) {
+        domainsClient(session?.accessToken).addDelegation({ id, user }).then((response) => {
+            if (response.domain) {
+                setDomain(response.domain);
+            }
             newDelegation.current!.value = "";
         }).catch(() => {
             setError(true);

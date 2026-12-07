@@ -13,17 +13,14 @@ import Typography from "@mui/material/Typography";
 import Box from "@mui/system/Box";
 import * as Sentry from "@sentry/nextjs";
 import * as asn1js from "asn1js";
-import { AxiosError } from "axios";
 import moment from "moment";
 import { useSession } from "next-auth/react";
 import forge from "node-forge";
 import * as pkijs from "pkijs";
 import { type ChangeEvent, useState } from "react";
 
-import { SSLApi } from "@/api/pki/api";
-import { Configuration as PKIConfig } from "@/api/pki/configuration";
+import { errorMessage, issueSslCertificate } from "@/components/api";
 import AcmeRecommendation from "@/components/AcmeRecommendation";
-import { Config } from "@/components/config";
 import { fromPEM } from "@/components/csr";
 
 const typemap: Record<string, string> = {
@@ -54,30 +51,23 @@ export default function ServerCertificatesCsr() {
     const sendCsr = () => {
         if (session?.accessToken) {
             setGenerateKey(true);
-            const cfg = new PKIConfig({ accessToken: session.accessToken });
-            const api = new SSLApi(cfg, `${Config.PkiHost}`);
-            api.sslCsrPost({ csr }, { timeout: 600000 }).then((response) => {
+            issueSslCertificate(session.accessToken, csr).then((certificate) => {
                 const element = document.createElement("a");
                 const name = `${moment().format("DD-MM-YYYY_HH-mm-ss")}.pem`;
-                element.setAttribute("href", "data:application/x-pem-file;base64," + Buffer.from(response.data).toString("base64"));
+                element.setAttribute("href", "data:application/x-pem-file;base64," + Buffer.from(certificate).toString("base64"));
                 element.setAttribute("download", name);
                 element.style.display = "none";
                 document.body.appendChild(element);
                 element.click();
                 document.body.removeChild(element);
-                setKey(response.data);
+                setKey(certificate);
                 setGenerateKey(false);
                 setGeneratedKey(true);
                 setKeyFileName(name);
             }).catch((error) => {
                 Sentry.captureException(error);
-                if (error instanceof AxiosError) {
-                    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                    // @ts-ignore - AxiosError is not typed correctly
-                    const response = (error as AxiosError).response?.data.message as string;
-                    setError(response);
-                    setGenerateKey(false);
-                }
+                setError(errorMessage(error) ?? true);
+                setGenerateKey(false);
             });
         }
     };

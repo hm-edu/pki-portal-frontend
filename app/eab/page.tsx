@@ -13,45 +13,41 @@ import * as Sentry from "@sentry/nextjs";
 import { useSession } from "next-auth/react";
 import { type FormEvent, useEffect, useState } from "react";
 
-import { EABApi, type ModelsEAB } from "@/api/eab/api";
-import { Configuration } from "@/api/eab/configuration";
+import { type ExternalAccountKey } from "@/api/gen/portal/v1/eab_pb";
 import EabCreateForm from "@/app/eab/EabCreateForm";
 import EabDeleteDialog from "@/app/eab/EabDeleteDialog";
 import EabTokenDetails from "@/app/eab/EabTokenDetails";
+import { eabClient } from "@/components/api";
 import { Config } from "@/components/config";
 import { dataGridStyle } from "@/components/theme";
 
 const EabTokens = () => {
-    const [tokens, setTokens] = useState<Array<ModelsEAB>>([]);
+    const [tokens, setTokens] = useState<Array<ExternalAccountKey>>([]);
     const [selected, setSelected] = useState<GridRowSelectionModel>({ type: "include", ids: new Set() });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | boolean | undefined>(undefined);
-    const [toDelete, setDelete] = useState<ModelsEAB | undefined>(undefined);
+    const [toDelete, setDelete] = useState<ExternalAccountKey | undefined>(undefined);
     const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 50 });
 
     const { data: session, status } = useSession();
 
     async function loadTokens() {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new EABApi(cfg, `${Config.EabHost}`);
         try {
-            const response = await api.eabGet();
-            setTokens(response.data);
+            const response = await eabClient(session?.accessToken).listKeys({});
+            setTokens(response.keys);
             setLoading(false);
-        } catch {
+        } catch (error) {
             Sentry.captureException(error);
             setLoading(false);
-            setError(true);}
+            setError(true);
+        }
     }
 
     async function createEABToken(comment: string) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new EABApi(cfg, `${Config.EabHost}`);
         try {
-         
-            await api.eabPost({ comment });
+            await eabClient(session?.accessToken).createKey({ comment });
             await loadTokens();
-        } catch {
+        } catch (error) {
             Sentry.captureException(error);
         }
     }
@@ -59,7 +55,7 @@ const EabTokens = () => {
     let deleteModal = <></>;
 
     if (toDelete && session?.accessToken) {
-        deleteModal = <EabDeleteDialog initOpen={true} accessToken={session?.accessToken} id={toDelete.id!} callback={(success) => {
+        deleteModal = <EabDeleteDialog initOpen={true} accessToken={session?.accessToken} id={toDelete.id} callback={(success) => {
             setDelete(undefined);
             if (success) {
                 void loadTokens();
@@ -70,9 +66,9 @@ const EabTokens = () => {
     const columns: Array<GridColDef> = [
         { field: "id", headerName: "ID", width: 280 },
         { field: "comment", headerName: "Kommentar", width: 280 },
-        { field: "key_bytes", headerName: "HMAC", width: 280 },
+        { field: "keyBytes", headerName: "HMAC", width: 280 },
         {
-            field: "bound_at", headerName: "Bereits verwendet?", type: "boolean", width: 150,
+            field: "boundAt", headerName: "Bereits verwendet?", type: "boolean", width: 150,
             valueGetter: (value) => {
                 return value != null || value != undefined;
             },
@@ -88,7 +84,7 @@ const EabTokens = () => {
                 const remove = (event: FormEvent<Element>) => {
                     event.stopPropagation();
                     event.preventDefault();
-                    const row = params.row as ModelsEAB;
+                    const row = params.row as ExternalAccountKey;
 
                     setDelete(row);
                 };
@@ -134,7 +130,7 @@ const EabTokens = () => {
                     initialState={{
                         columns: {
                             columnVisibilityModel: {
-                                key_bytes: false,
+                                keyBytes: false,
                             },
                         },
                     }}

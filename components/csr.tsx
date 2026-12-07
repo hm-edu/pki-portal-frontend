@@ -24,7 +24,7 @@ export class CsrBuilder {
         switch (type) {
             case "ecdsa":
                 algorithm = pkijs.getAlgorithmParameters("ECDSA", "generateKey");
-                (algorithm.algorithm as EcKeyAlgorithm).namedCurve = "P-256";
+                (algorithm.algorithm as EcKeyAlgorithm).namedCurve = "P-384";
                 break;
             case "rsa":
                 algorithm = pkijs.getAlgorithmParameters("RSASSA-PKCS1-v1_5", "generateKey");
@@ -67,7 +67,8 @@ export class CsrBuilder {
         }
 
         // Signing final PKCS#10 request
-        await pkcs10.sign(privateKey, "sha-256");
+        // The hash matches the strength of the key: SHA-384 for P-384.
+        await pkcs10.sign(privateKey, type == "ecdsa" ? "sha-384" : "sha-256");
         return { csr: this.convertBinaryToPem(pkcs10.toSchema().toBER(false), "CERTIFICATE REQUEST"), privateKey: this.convertBinaryToPem(await crypto.exportKey("pkcs8", privateKey), "PRIVATE KEY") };
     }
 

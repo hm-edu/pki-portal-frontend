@@ -5,20 +5,19 @@ import Box from "@mui/material/Box";
 import Modal from "@mui/material/Modal";
 import Typography from "@mui/material/Typography";
 
-import { type ModelsEAB } from "../api/eab/api";
-
+import { type ExternalAccountKey } from "@/api/gen/portal/v1/eab_pb";
 import { Config } from "@/components/config";
 import { modalTheme } from "@/components/theme";
 
 interface EabRecommendationProps {
-    token?: ModelsEAB;
+    token?: ExternalAccountKey;
     onClose: () => void;
 }
 
 const EabRecommendation = ({ token, onClose }: EabRecommendationProps) => {
 
     const id = token?.id ?? "";
-    const key_bytes = token?.key_bytes ?? "";
+    const key_bytes = token?.keyBytes ?? "";
 
     const register_acme_sh = `acme.sh --register-account \\
     --server ${Config.AcmeHost}/acme/acme/directory \\
@@ -28,7 +27,7 @@ const EabRecommendation = ({ token, onClose }: EabRecommendationProps) => {
 
     const issue_acme_sh = `acme.sh --issue \\
     --standalone \\
-    --keylength ec-256 \\
+    --keylength ec-384 \\
     --server ${Config.AcmeHost}/acme/acme/directory \\
     -d dummy.your.domain`;
 
@@ -36,6 +35,7 @@ const EabRecommendation = ({ token, onClose }: EabRecommendationProps) => {
     --standalone --non-interactive --agree-tos --email noreply@notused.local \\
     --server ${Config.AcmeHost}/acme/acme/directory  \\
     --key-type ecdsa \\
+    --elliptic-curve secp384r1 \\
     --eab-kid ${id} \\
     --eab-hmac-key ${key_bytes} \\
     --issuance-timeout 300 \\
@@ -47,7 +47,7 @@ const EabRecommendation = ({ token, onClose }: EabRecommendationProps) => {
                     Vorgeschlagene Konfigurationen
             </Typography>
             <Box sx={{ height: 680 }}>
-                {(token?.key_bytes == undefined || token.key_bytes == "" || token.bound_at) && <Alert severity="warning">Account bereits registriert!</Alert>}
+                {(token?.keyBytes == undefined || token.keyBytes == "" || token.boundAt) && <Alert severity="warning">Account bereits registriert!</Alert>}
                     Registrierung acme.sh
                 <pre>
                     <code style={{ width: "100%", display: "inline-block" }}> {register_acme_sh} </code>

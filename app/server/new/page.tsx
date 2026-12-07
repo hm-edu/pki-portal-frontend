@@ -30,12 +30,9 @@ import moment from "moment";
 import { useSession } from "next-auth/react";
 import React, { type FormEvent, useEffect, useState, useRef, type FormEventHandler, useMemo } from "react";
 
-import { DomainsApi, type ModelDomain } from "@/api/domains/api";
-import { Configuration } from "@/api/domains/configuration";
-import { SSLApi } from "@/api/pki/api";
-import { Configuration as PKIConfig } from "@/api/pki/configuration";
+import { type Domain } from "@/api/gen/portal/v1/domains_pb";
+import { domainsClient, issueSslCertificate } from "@/components/api";
 import AcmeRecommendation from "@/components/AcmeRecommendation";
-import { Config } from "@/components/config";
 import { type KeyPair } from "@/components/keypair";
 import KeySegment from "@/components/KeySegment";
 import { createP12 } from "@/components/pkcs12";
@@ -90,7 +87,7 @@ export default function SslGenerator() {
     const [generatedKey, setGeneratedKey] = useState(false);
     const [keypair, setKeyPair] = useState<KeyPair>();
     const [pkcs12, setPkcs12] = useState<boolean>(false);
-    const [domains, setDomains] = useState<Array<ModelDomain>>([]);
+    const [domains, setDomains] = useState<Array<Domain>>([]);
     const [newSelected, setNewSelected] = useState<GridRowSelectionModel>({ type: "include", ids: new Set() });
     const [selected, setSelected] = useState<GridRowSelectionModel>({ type: "include", ids: new Set() });
     const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 50 });
@@ -179,11 +176,9 @@ export default function SslGenerator() {
         if (status == "authenticated" && !generateKey && !generatedKey) {
             Sentry.setUser({ email: session?.user?.email ?? "" });
             setProgress(<Typography>Bitte warten...</Typography>);
-            const cfg = new Configuration({ accessToken: session.accessToken });
-            const api = new DomainsApi(cfg, `${Config.DomainHost}`);
-            api.domainsGet().then((response) => {
+            domainsClient(session.accessToken).listDomains({}).then((response) => {
                 setError(false);
-                setDomains(response.data.filter(x => x.approved));
+                setDomains(response.domains.filter(x => x.approved));
                 setLoadingDomains(false);
             }).catch((error) => {
                 Sentry.captureException(error);
@@ -211,7 +206,7 @@ export default function SslGenerator() {
     let fqdns: Array<string> = [];
     let cn = "";
     if (selected) {
-        fqdns = domains.filter(x => selected.ids.has(x.id!)).sort((a, b) => a.fqdn!.localeCompare(b.fqdn!)).map((domain) => domain.fqdn!);
+        fqdns = domains.filter(x => selected.ids.has(x.id)).sort((a, b) => a.fqdn.localeCompare(b.fqdn)).map((domain) => domain.fqdn);
         // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
         cn = domains.find(x => String(x.id) == commonName)?.fqdn!;
     }
@@ -283,15 +278,15 @@ export default function SslGenerator() {
                             label="Common Name"
                             onChange={handleChange}
                         >
-                            {selected && selected.ids.size > 0 && domains.filter(x => selected.ids.has(x.id!)).sort((a, b) => a.fqdn!.localeCompare(b.fqdn!)).map((domain) => {
+                            {selected && selected.ids.size > 0 && domains.filter(x => selected.ids.has(x.id)).sort((a, b) => a.fqdn.localeCompare(b.fqdn)).map((domain) => {
                                 return <MenuItem value={domain.id} key={domain.id}> {domain.fqdn} </MenuItem>;
                             })}
                         </CustomSelect>
                     </FormControl>
                     <Typography variant="h6">Alle ausgewählten FQDNs:</Typography>
                     <List dense sx={{ flex: "auto", width: "100%", display: "flex", flexDirection: "column", alignContent: "flex-start", overflow: "auto" }}>
-                        {selected && selected.ids.size > 0 && domains.filter(x => selected.ids.has(x.id!) && String(x.id) != commonName).sort((a, b) => a.fqdn!.localeCompare(b.fqdn!)).map((domain) => {
-                            const labelId = `checkbox-list-label-${domain.id!}`;
+                        {selected && selected.ids.size > 0 && domains.filter(x => selected.ids.has(x.id) && String(x.id) != commonName).sort((a, b) => a.fqdn.localeCompare(b.fqdn)).map((domain) => {
+                            const labelId = `checkbox-list-label-${domain.id}`;
                             return <ListItem sx={{ display: "flex" }} key={domain.id} disablePadding> <ListItemText id={labelId} primary={domain.fqdn} /> </ListItem>;
                         })}
                     </List>
@@ -351,12 +346,10 @@ export default function SslGenerator() {
                     <Typography>Signiere CSR...</Typography>
                     <Typography>(Dieser Schritt kann bis zu 5 Minuten dauern!)</Typography>
                 </>);
-                const cfg = new PKIConfig({ accessToken: session.accessToken });
-                const api = new SSLApi(cfg, `${Config.PkiHost}`);
-                const data = await api.sslCsrPost({ csr: result.csr }, { timeout: 600000 });
+                const certificate = await issueSslCertificate(session.accessToken, result.csr);
                 const response = {
-                    public: data.data,
-                    pkcs12: pkcs12 ? await createP12(result.privateKey, [data.data], password, type) : undefined,
+                    public: certificate,
+                    pkcs12: pkcs12 ? await createP12(result.privateKey, [certificate], password, type) : undefined,
                 };
 
                 const element = document.createElement("a");

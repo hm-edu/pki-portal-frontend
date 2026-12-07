@@ -25,27 +25,26 @@ import isValidDomain from "is-valid-domain";
 import { useSession } from "next-auth/react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { DomainsApi, type ModelDomain } from "@/api/domains/api";
-import { Configuration } from "@/api/domains/configuration";
-import { type PortalApisSslCertificateDetails, SSLApi } from "@/api/pki/api";
-import { Config } from "@/components/config";
+import { type Domain } from "@/api/gen/portal/v1/domains_pb";
+import { type SslCertificate } from "@/api/gen/portal/v1/ssl_pb";
+import { Code, domainsClient, hasCode, sslClient } from "@/components/api";
 import DelegationModal from "@/components/DelegationModal";
 import { dataGridStyle } from "@/components/theme";
 import { QuickSearchToolbar } from "@/components/toolbar";
 
 export default function Domains() {
     const [pageModel, setPageModel] = useState<GridPaginationModel>({ page: 0, pageSize: 50 });
-    const [domains, setDomains] = useState([] as Array<ModelDomain>);
+    const [domains, setDomains] = useState([] as Array<Domain>);
     const [loading, setLoading] = useState(true);
     const [deleting, setDeleting] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
-    const [selected, setSelected] = useState<ModelDomain>();
-    const [delegationDomain, setDelegationDomain] = useState<ModelDomain>();
-    const [transferDomain, setTransferDomain] = useState<ModelDomain>();
+    const [selected, setSelected] = useState<Domain>();
+    const [delegationDomain, setDelegationDomain] = useState<Domain>();
+    const [transferDomain, setTransferDomain] = useState<Domain>();
     const [error, setError] = useState<undefined | boolean | string>(undefined);
     const [createError, setCreateError] = useState<undefined | string | React.JSX.Element>(undefined);
     const [dnsRunning, setDnsRunning] = useState(false);
-    const [toBeDeleted, setToBeDeleted] = useState<Array<PortalApisSslCertificateDetails>>([]);
+    const [toBeDeleted, setToBeDeleted] = useState<Array<SslCertificate>>([]);
 
     const newDomain = useRef<TextFieldProps>(null);
     const target = useRef<TextFieldProps>(null);
@@ -59,13 +58,11 @@ export default function Domains() {
         setDeleteOpen(false);
     };
 
-    async function loadDomains(setDomains: (domains: Array<ModelDomain>) => void, setError: (error: boolean) => void) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
+    async function loadDomains(setDomains: (domains: Array<Domain>) => void, setError: (error: boolean) => void) {
         await Sentry.startSpan({ name: "Load Domains" }, async () => {
             try {
-                const response = await api.domainsGet();
-                setDomains(response.data);
+                const response = await domainsClient(session?.accessToken).listDomains({});
+                setDomains(response.domains);
             } catch (error) {
                 Sentry.captureException(error);
                 setError(true);
@@ -76,7 +73,7 @@ export default function Domains() {
     useEffect(() => {
         if (status == "authenticated") {
             Sentry.setUser({ email: session?.user?.email?? "" });
-            void loadDomains((domains: Array<ModelDomain>) => {
+            void loadDomains((domains: Array<Domain>) => {
                 setDomains(domains);
                 setLoading(false);
             }, () => {
@@ -123,14 +120,11 @@ export default function Domains() {
     const transfer = async (event: FormEvent<Element>) => {
         event.preventDefault();
         if (session && transferDomain?.id && target.current) {
-
-            const cfg = new Configuration({ accessToken: session?.accessToken });
-            const api = new DomainsApi(cfg, `${Config.DomainHost}`);
             try {
-                await api.domainsIdTransferPost(transferDomain?.id, { owner: target.current?.value as string });
+                await domainsClient(session.accessToken).transferDomain({ id: transferDomain.id, owner: target.current?.value as string });
                 await loadDomains(setDomains, setError);
                 setTransferDomain(undefined);
-            } catch {
+            } catch (error) {
                 Sentry.captureException(error);
                 setError(true);
                 setTransferDomain(undefined);
@@ -138,12 +132,9 @@ export default function Domains() {
         }
     };
 
-    async function removeDomain(id: number, setDomains: (domains: Array<ModelDomain>) => void, setError: (error: boolean) => void) {
-
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
+    async function removeDomain(id: number, setDomains: (domains: Array<Domain>) => void, setError: (error: boolean) => void) {
         try {
-            await api.domainsIdDelete(id);
+            await domainsClient(session?.accessToken).deleteDomain({ id });
             await loadDomains(setDomains, setError);
         } catch (error) {
             Sentry.captureException(error);
@@ -152,11 +143,9 @@ export default function Domains() {
 
     }
 
-    async function approveDomain(id: number, setDomains: (domains: Array<ModelDomain>) => void, setError: (error: boolean) => void) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
+    async function approveDomain(id: number, setDomains: (domains: Array<Domain>) => void, setError: (error: boolean) => void) {
         try {
-            await api.domainsIdApprovePost(id);
+            await domainsClient(session?.accessToken).approveDomain({ id });
             await loadDomains(setDomains, setError);
         } catch (error) {
             Sentry.captureException(error);
@@ -166,23 +155,14 @@ export default function Domains() {
     }
 
 
-    async function createDomain(domain: string, setDomains: (domains: Array<ModelDomain>) => void, setError: (error: boolean) => void) {
-        const cfg = new Configuration({ accessToken: session?.accessToken });
-        const api = new DomainsApi(cfg, `${Config.DomainHost}`);
-
+    async function createDomain(domain: string, setDomains: (domains: Array<Domain>) => void, setError: (error: boolean) => void) {
         try {
-            await api.domainsPost({ fqdn: domain });
+            await domainsClient(session?.accessToken).createDomain({ fqdn: domain });
             await loadDomains(setDomains, setError);
-        }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        catch (error: any) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            if (error.response.status == 400) {
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-                if (error.response.data.message == "Domain already exists") {
-                    setCreateError("Diese Domain existiert bereits! Ein anderer Nutzer hat die Domain angelegt.");
-                }
-            } else {
+        } catch (error) {
+            if (hasCode(error, Code.AlreadyExists)) {
+                setCreateError("Diese Domain existiert bereits! Ein anderer Nutzer hat die Domain angelegt.");
+            } else if (!hasCode(error, Code.InvalidArgument)) {
                 Sentry.captureException(error);
             }
         }
@@ -208,24 +188,21 @@ export default function Domains() {
             flex: 1,
             minWidth: 700,
             renderCell: (params) => {
-                const row = (params.row as ModelDomain);
+                const row = (params.row as Domain);
                 const buttons = [];
 
                 const approve = async (event: FormEvent<Element>) => {
                     event.preventDefault();
-                    await approveDomain(row.id!, setDomains, setError);
+                    await approveDomain(row.id, setDomains, setError);
                 };
 
                 const remove = async (event: FormEvent<Element>) => {
                     event.preventDefault();
-
-                    const cfg = new Configuration({ accessToken: session?.accessToken });
-                    const api = new SSLApi(cfg, `${Config.PkiHost}`);
                     try {
-                        const response = await api.sslActiveGet(row.fqdn!);
+                        const response = await sslClient(session?.accessToken).listActiveCertificates({ domain: row.fqdn });
                         setDeleteOpen(true);
                         setSelected(row);
-                        setToBeDeleted(response.data);
+                        setToBeDeleted(response.certificates);
                     } catch (error) {
                         Sentry.captureException(error);
                         setError(true);
@@ -242,23 +219,23 @@ export default function Domains() {
                     setTransferDomain(row);
                 };
 
-                buttons.push(<Button key="approve" color="success" disabled={!row.permissions?.can_approve}
+                buttons.push(<Button key="approve" color="success" disabled={!row.permissions?.canApprove}
                     sx={{ px: 1, mx: 1 }} variant="outlined" onClick={(event) =>{
                         void (async () => {
                             await approve(event).catch((e) => Sentry.captureException(e));
                         })();
                     }}>Freischalten</Button>);
-                buttons.push(<Button key="delete" color="warning" disabled={!row.permissions?.can_delete}
+                buttons.push(<Button key="delete" color="warning" disabled={!row.permissions?.canDelete}
                     sx={{ px: 1, mx: 1 }} variant="outlined" onClick={(event) => {
                         void (async () => {
                             await remove(event).catch((e) => Sentry.captureException(e));
                         })();
                     }}
                     startIcon={<DeleteIcon/>}>Löschen</Button>);
-                buttons.push(<Button key="delegate" color="inherit" disabled={!row.permissions?.can_delegate}
+                buttons.push(<Button key="delegate" color="inherit" disabled={!row.permissions?.canDelegate}
                     sx={{ px: 1, mx: 1 }} variant="outlined" onClick={openDelegation}>Delegationen
                     bearbeiten</Button>);
-                buttons.push(<Button key="transfer" color="inherit" disabled={!row.permissions?.can_transfer}
+                buttons.push(<Button key="transfer" color="inherit" disabled={!row.permissions?.canTransfer}
                     sx={{ px: 1, mx: 1 }} variant="outlined" onClick={transfer}>Zuständigkeit
                     übertragen</Button>);
 
@@ -269,8 +246,8 @@ export default function Domains() {
 
     let delegationModal;
     if (delegationDomain) {
-        delegationModal = <DelegationModal initDelegationDomain={delegationDomain} onClose={(domain: ModelDomain) => {
-            const updated: Array<ModelDomain> = [...domains];
+        delegationModal = <DelegationModal initDelegationDomain={delegationDomain} onClose={(domain: Domain) => {
+            const updated: Array<Domain> = [...domains];
             updated[updated.findIndex((x) => x.id == delegationDomain.id)].delegations = domain.delegations;
             setDomains(updated);
             setDelegationDomain(undefined);
@@ -315,7 +292,7 @@ export default function Domains() {
                         () => {
                             void ( async () => {
                                 setDeleting(true);
-                                await removeDomain(selected.id!, setDomains, setError);
+                                await removeDomain(selected.id, setDomains, setError);
                                 setDeleting(false);
                                 handleDeleteClose();}
                             )();}

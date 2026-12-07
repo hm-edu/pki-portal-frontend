@@ -8,14 +8,14 @@ import TextField, { type TextFieldProps } from "@mui/material/TextField";
 import { type GridRowSelectionModel } from "@mui/x-data-grid";
 import { useRef, useState } from "react";
 
-import { type PortalApisSslCertificateDetails } from "@/api/pki/api";
+import { type SslCertificate } from "@/api/gen/portal/v1/ssl_pb";
 
 interface CertificateRevokeDialogProps {
     open: boolean;
     onClose: () => void;
     onRevoke: (reason: string) => void;
     selected: GridRowSelectionModel|undefined;
-    certificates: Array<PortalApisSslCertificateDetails>;
+    certificates: Array<SslCertificate>;
 }
 
 const CertificateRevokeDialog = ({ open, onClose, onRevoke, selected, certificates }: CertificateRevokeDialogProps) => {
