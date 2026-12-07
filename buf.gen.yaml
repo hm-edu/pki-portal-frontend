@@ -13,3 +13,6 @@ plugins:
     out: api/gen
     opt:
       - target=ts
+      # The validation rules (buf/validate/validate.proto) are shipped with
+      # the validator instead of being generated.
+      - rewrite_imports=./buf/validate/validate_pb.js:@bufbuild/protovalidate/gen

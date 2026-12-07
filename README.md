@@ -18,6 +18,8 @@ pnpm generate                                              # protos of the backe
 pnpm generate ../pki-portal-backend/backend/common/proto   # protos of a local checkout
 ```
 
+The proto files also carry the validation rules of the requests ([protovalidate](https://protovalidate.com/)). The backend enforces them; `components/validation.ts` evaluates the very same rules in the browser, so forms can reject invalid input before calling the API.
+
 ## Getting Started
 
 Due to the usage of Next.JS and Sentry several environment variables and flags must be set at build time and during runtime.
