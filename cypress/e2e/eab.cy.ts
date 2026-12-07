@@ -9,8 +9,9 @@ describe("eab", () => {
     it("eab loggedin empty", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://eab.api.hm.edu/eab/", {
+        cy.intercept("POST", "https://eab.api.hm.edu/portal.v1.EabService/ListKeys", {
             statusCode: 200,
+            body: {},
         }).as("getEab");
         cy.visit("/eab");
         cy.wait(["@getSession", "@getEab"]);
@@ -20,9 +21,9 @@ describe("eab", () => {
     it("eab loggedin load & delete", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://eab.api.hm.edu/eab/", {
+        cy.intercept("POST", "https://eab.api.hm.edu/portal.v1.EabService/ListKeys", {
             statusCode: 200,
-            body: [{ "id": "Test", "key_bytes": "", "bound_at": "2022-11-01T07:30:57.615887734Z", "comment": "test.hm.edu" }, { "id": "Test1", "key_bytes": "", "bound_at": undefined, "comment": "test1.hm.edu" }, { "id": "Test2", "key_bytes": "", "bound_at": null, "comment": "test2.hm.edu" }],
+            body: { keys: [{ "id": "Test", "keyBytes": "", "boundAt": "2022-11-01T07:30:57.615887734Z", "comment": "test.hm.edu" }, { "id": "Test1", "keyBytes": "", "comment": "test1.hm.edu" }, { "id": "Test2", "keyBytes": "", "boundAt": null, "comment": "test2.hm.edu" }] },
         }).as("getEab");
         cy.visit("/eab");
         cy.wait(["@getSession", "@getEab"]);
@@ -32,8 +33,9 @@ describe("eab", () => {
     it("eab loggedin error loading", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://eab.api.hm.edu/eab/", {
+        cy.intercept("POST", "https://eab.api.hm.edu/portal.v1.EabService/ListKeys", {
             statusCode: 500,
+            body: { code: "internal", message: "internal error" },
         }).as("getEab");
         cy.visit("/eab");
         cy.wait(["@getSession", "@getEab"]);

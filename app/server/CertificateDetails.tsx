@@ -2,10 +2,11 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, useMediaQuery, useTheme } from "@mui/material";
 import Moment from "react-moment";
 
-import { type PortalApisSslCertificateDetails } from "@/api/pki/api";
+import { type SslCertificate } from "@/api/gen/portal/v1/ssl_pb";
+import { toDate } from "@/components/api";
 
 interface CertificateDetailsProps {
-    cert: PortalApisSslCertificateDetails;
+    cert: SslCertificate;
     onClose: () => void;
     open: boolean;
 }
@@ -22,11 +23,11 @@ const CertificateDetails = ({ cert, onClose, open }: CertificateDetailsProps) =>
                 <tbody>
                     <tr>
                         <td><b>Common Name</b></td>
-                        <td>{cert.common_name}</td>
+                        <td>{cert.commonName}</td>
                     </tr>
                     <tr style={{ verticalAlign: "baseline" }}>
                         <td><b>Subject Alternative Names</b></td>
-                        <td>{cert.subject_alternative_names?.join(", ")}</td>
+                        <td>{cert.subjectAlternativeNames.join(", ")}</td>
                     </tr>
                     <tr>
                         <td><b>Serial</b></td>
@@ -34,19 +35,19 @@ const CertificateDetails = ({ cert, onClose, open }: CertificateDetailsProps) =>
                     </tr>
                     <tr>
                         <td><b>Gültig ab</b></td>
-                        <td>{cert.not_before?.seconds && <Moment format="DD.MM.YYYY" date={new Date(cert.not_before?.seconds * 1000)}></Moment>}</td>
+                        <td>{cert.notBefore && <Moment format="DD.MM.YYYY" date={toDate(cert.notBefore)}></Moment>}</td>
                     </tr>
                     <tr>
                         <td><b>Gültig bis</b></td>
-                        <td>{cert.expires?.seconds && <Moment format="DD.MM.YYYY" date={new Date(cert.expires?.seconds * 1000)}></Moment>}</td>
+                        <td>{cert.expires && <Moment format="DD.MM.YYYY" date={toDate(cert.expires)}></Moment>}</td>
                     </tr>
                     <tr>
                         <td><b>Erstellt</b></td>
-                        <td>{cert.created?.seconds && <Moment format="DD.MM.YYYY HH:mm" date={new Date(cert.created?.seconds * 1000)}></Moment>}</td>
+                        <td>{cert.created && <Moment format="DD.MM.YYYY HH:mm" date={toDate(cert.created)}></Moment>}</td>
                     </tr>
                     <tr>
                         <td><b>Nutzer</b></td>
-                        <td>{cert.issued_by}</td>
+                        <td>{cert.issuedBy}</td>
                     </tr>
                     <tr>
                         <td><b>Verfahren</b></td>

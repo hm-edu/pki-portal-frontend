@@ -5,9 +5,7 @@ import Dialog from "@mui/material/Dialog";
 import * as Sentry from "@sentry/nextjs";
 import { useState } from "react";
 
-import { EABApi } from "@/api/eab/api";
-import { Configuration } from "@/api/eab/configuration";
-import { Config } from "@/components/config";
+import { eabClient } from "@/components/api";
 
 interface EabDeleteDialogProps {
     initOpen: boolean;
@@ -18,9 +16,7 @@ interface EabDeleteDialogProps {
 const EabDeleteDialog = ({ initOpen, accessToken, id, callback }: EabDeleteDialogProps) => {
 
     function removeEAB(id: string, accessToken: string, callback: (success: boolean) => void) {
-        const cfg = new Configuration({ accessToken: accessToken });
-        const api = new EABApi(cfg, `${Config.EabHost}`);
-        api.eabIdDelete(id).then(() => callback(true) ).catch((error) => {
+        eabClient(accessToken).deleteKey({ id }).then(() => callback(true)).catch((error) => {
             Sentry.captureException(error);
         });
     }

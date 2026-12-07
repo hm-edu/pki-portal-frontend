@@ -17,8 +17,7 @@ import { useSession } from "next-auth/react";
 import { type FormEvent, useCallback, useEffect,useMemo, useRef, useState } from "react";
 import unidecode from "unidecode";
 
-import { SMIMEApi } from "@/api/pki/api";
-import { Configuration } from "@/api/pki/configuration";
+import { smimeClient } from "@/components/api";
 import { Config } from "@/components/config";
 import { createP12 } from "@/components/pkcs12";
 import { modalTheme } from "@/components/theme";
@@ -73,8 +72,6 @@ const SMIMEGenerator = () => {
                  
                 const filename = `${unidecode(session.user.name).replace(" ", "_")}_${moment().format("DD-MM-YYYY_HH-mm-ss")}.p12`;
 
-                const cfg = new Configuration({ accessToken: session.accessToken });
-                const api = new SMIMEApi(cfg, `${Config.PkiHost}`);
                 setProgress(
                     <>
                         <Typography id="modal-modal-description" sx={{ mt: "24px", mb: "5px" }}>
@@ -82,9 +79,9 @@ const SMIMEGenerator = () => {
                         </Typography>
                         <Alert severity="warning">Dieser Schritt kann leider bis zu 5 Minuten dauern.</Alert>
                     </>);
-                const response = await api.smimeCsrPost({ csr: x.csr });
+                const response = await smimeClient(session.accessToken).issueCertificate({ csr: x.csr });
                 setProgress(<Typography id="modal-modal-description" sx={{ mt: "24px" }}>Generiere PKCS12...</Typography>);
-                const certs = response.data.split(/(?=-----BEGIN CERTIFICATE-----)/g);
+                const certs = response.certificate.split(/(?=-----BEGIN CERTIFICATE-----)/g);
                 const p12 = await createP12(x.privateKey, certs, p12PasswordRef.current?.value as string, "rsa");
                 const element = document.createElement("a");
                 element.setAttribute("href", "data:application/x-pkcs12;base64," + p12);

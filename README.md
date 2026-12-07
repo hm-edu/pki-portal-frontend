@@ -7,6 +7,16 @@ The techstack is built out of the following components:
  - Material UI using MUI
  - Sentry Error Reporting
  - PKI.js for client-side cryptography
+ - [Connect](https://connectrpc.com/) for talking to the backend APIs
+
+## API Clients
+
+The backend APIs are called using [Connect](https://connectrpc.com/) with JSON payloads (see `components/api.ts`). The clients in `api/gen` are generated from the proto files of the [backend](https://github.com/hm-edu/pki-portal-backend/tree/main/backend/common/proto) and are committed to this repository. After a change of the API, regenerate them:
+
+```bash
+pnpm generate                                              # protos of the backend's main branch
+pnpm generate ../pki-portal-backend/backend/common/proto   # protos of a local checkout
+```
 
 ## Getting Started
 

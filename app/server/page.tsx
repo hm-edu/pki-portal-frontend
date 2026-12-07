@@ -16,24 +16,23 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { type FormEvent, useEffect, useState } from "react";
 
-import { type PortalApisSslCertificateDetails, SSLApi } from "@/api/pki/api";
-import { Configuration } from "@/api/pki/configuration";
+import { type SslCertificate } from "@/api/gen/portal/v1/ssl_pb";
 import CertificateDetails from "@/app/server/CertificateDetails";
 import CertificateRevokeDialog from "@/app/server/CertificateRevokeDialog";
-import { Config } from "@/components/config";
+import { sslClient, toDate } from "@/components/api";
 import { dataGridStyle } from "@/components/theme";
 
-enum CA {
-    HARICA = "HARICA",
-    SECTIGO = "Sectigo",
-}
+const CA = {
+    HARICA: "HARICA",
+    SECTIGO: "Sectigo",
+};
 
 export default function SslCertificates() {
     const [pageModel, setPageModel] = useState<GridPaginationModel>({ page: 0, pageSize: 50 });
     const [loading, setLoading] = useState(true);
     const [revokeOpen, setRevokeOpen] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
-    const [certificates, setCertificates] = useState([] as Array<PortalApisSslCertificateDetails>);
+    const [certificates, setCertificates] = useState([] as Array<SslCertificate>);
     const [selected, setSelected] = useState<GridRowSelectionModel>();
     const [error, setError] = useState<undefined | boolean | string>(undefined);
     const { data: session, status } = useSession();
@@ -49,12 +48,8 @@ export default function SslCertificates() {
             const cert = certificates.find((cert) => cert.serial === Array.from(selected.ids).at(0));
             Sentry.startSpan({ name: "Revoke Certificate" }, async () => {
                 if (cert?.serial) {
-                    const cfg = new Configuration({
-                        accessToken: session.accessToken,
-                    });
-                    const api = new SSLApi(cfg, `${Config.PkiHost}`);
                     try {
-                        await api.sslRevokePost({ serial: cert?.serial, reason: reason });
+                        await sslClient(session.accessToken).revokeCertificate({ serial: cert.serial, reason: reason });
                         load();
                         setSelected(undefined);
                         setRevokeOpen(false);
@@ -69,7 +64,7 @@ export default function SslCertificates() {
         }
     }
 
-    function mapCert(cert: PortalApisSslCertificateDetails): PortalApisSslCertificateDetails {
+    function mapCert(cert: SslCertificate): SslCertificate {
         let ca = cert.ca;
         switch (cert.ca) {
             case "harica":
@@ -80,37 +75,16 @@ export default function SslCertificates() {
                 break;
         }
 
-        return {
-            common_name: cert.common_name,
-            expires: cert.expires,
-            serial: cert.serial,
-            not_before: cert.not_before,
-            status: cert.status,
-            subject_alternative_names: cert.subject_alternative_names,
-            created: cert.created,
-            source: cert.source,
-            issued_by: cert.issued_by,
-            ca: ca,
-        };
+        return { ...cert, ca };
     }
 
     function load() {
         if (status == "authenticated") {
             Sentry.setUser({ email: session?.user?.email ?? "" });
-            const cfg = new Configuration({ accessToken: session.accessToken });
-            const api = new SSLApi(cfg, `${Config.PkiHost}`);
             Sentry.startSpan({ name: "Load Certificates" }, async () => {
                 try {
-                    const response = await api.sslGet();
-                    if (response.data) {
-                        const data = [];
-                        for (const cert of response.data) {
-                            if (cert.serial) {
-                                data.push(mapCert(cert));
-                            }
-                        }
-                        setCertificates(data);
-                    }
+                    const response = await sslClient(session.accessToken).listCertificates({});
+                    setCertificates(response.certificates.filter((cert) => cert.serial).map(mapCert));
                     setLoading(false);
                 } catch (error) {
                     Sentry.captureException(error);
@@ -132,7 +106,7 @@ export default function SslCertificates() {
 
     const columns: Array<GridColDef> = [
 
-        { field: "common_name", headerName: "Common Name", width: 250 },
+        { field: "commonName", headerName: "Common Name", width: 250 },
         { field: "serial", headerName: "Serial Number", width: 280 },
         {
             field: "status", width: 100, type: "string", headerName: "Status",
@@ -144,38 +118,23 @@ export default function SslCertificates() {
                 return value as string;
             },
         },
-        { field: "issued_by", headerName: "Angefordert durch", width: 150 },
+        { field: "issuedBy", headerName: "Angefordert durch", width: 150 },
         { field: "source", headerName: "Quelle", width: 150 },
         { field: "ca", headerName: "Verwendete CA", width: 150 },
         {
             field: "created", headerName: "Erstellt", type: "dateTime", width: 150,
-            valueGetter: (value, row) => {
-                if (value) {
-                    /* eslint-disable @typescript-eslint/no-unsafe-member-access  */
-                    const mili = (row.created.seconds as number) * 1000;
-                    return value && new Date(mili);
-                }
-                return undefined;
-            },
+            valueGetter: (_value, row: SslCertificate) => toDate(row.created),
         },
         {
-            field: "not_before", headerName: "Gültig ab", type: "date", width: 100,
-            valueGetter: (value, row) => {
-                /* eslint-disable @typescript-eslint/no-unsafe-member-access  */
-                const mili = (row.not_before.seconds as number) * 1000;
-                return value && new Date(mili);
-            },
+            field: "notBefore", headerName: "Gültig ab", type: "date", width: 100,
+            valueGetter: (_value, row: SslCertificate) => toDate(row.notBefore),
         },
         {
             field: "expires", headerName: "Gültig bis", type: "date", width: 100,
-            valueGetter: (value, row) => {
-                /* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access  */
-                const mili = (row.expires.seconds as number) * 1000;
-                return value && new Date(mili);
-            },
+            valueGetter: (_value, row: SslCertificate) => toDate(row.expires),
         },
         {
-            field: "subject_alternative_names", headerName: "Subject Alternative Names", flex: 1,
+            field: "subjectAlternativeNames", headerName: "Subject Alternative Names", flex: 1,
             minWidth: 250,
         }, {
             field: "action",
@@ -187,7 +146,7 @@ export default function SslCertificates() {
             minWidth: 260,
             renderCell: (params) => {
 
-                const row = (params.row as PortalApisSslCertificateDetails);
+                const row = (params.row as SslCertificate);
 
                 return <Box>
                     <Button variant="outlined" disabled={row.status == "Revoked" || row.ca == CA.SECTIGO} onClick={(event: FormEvent<Element>) => {
@@ -226,14 +185,11 @@ export default function SslCertificates() {
                 <DataGrid columns={columns}
                     paginationModel={pageModel}
                     sx={dataGridStyle}
-                    getRowId={(row) =>
-                         
-                        row.serial
-                    }
+                    getRowId={(row: SslCertificate) => row.serial}
                     initialState={{
                         columns: {
                             columnVisibilityModel: {
-                                issued_by: false,
+                                issuedBy: false,
                                 source: false,
                                 ca: false,
                             },

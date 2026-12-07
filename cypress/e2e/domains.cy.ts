@@ -18,8 +18,9 @@ describe("domains", () => {
     it("domains loggedin empty", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://domain.api.hm.edu/domains/", {
+        cy.intercept("POST", "https://domain.api.hm.edu/portal.v1.DomainsService/ListDomains", {
             statusCode: 200,
+            body: {},
         }).as("getDomains");
         cy.visit("/domains");
         cy.wait(["@getSession", "@getDomains"]);
@@ -36,12 +37,12 @@ describe("domains", () => {
                 "owner": "max.mustermann@hm.edu",
                 "delegations": [],
                 "approved": element % 2 == 0,
-                "permissions": { "can_delete": !(element % 2), "can_approve": (element % 2), "can_transfer": !(element % 2), "can_delegate": !(element % 2) },
+                "permissions": { "canDelete": !(element % 2), "canApprove": !!(element % 2), "canTransfer": !(element % 2), "canDelegate": !(element % 2) },
             };
         });
-        cy.intercept("https://domain.api.hm.edu/domains/", {
+        cy.intercept("POST", "https://domain.api.hm.edu/portal.v1.DomainsService/ListDomains", {
             statusCode: 200,
-            body: data,
+            body: { domains: data },
         }).as("getDomains");
         cy.visit("/domains");
         cy.wait(["@getSession", "@getDomains"]);
@@ -68,45 +69,45 @@ describe("domains", () => {
                 "owner": "max.mustermann@hm.edu",
                 "delegations": [],
                 "approved": element % 2 == 0,
-                "permissions": { "can_delete": !(element % 2), "can_approve": (element % 2), "can_transfer": !(element % 2), "can_delegate": !(element % 2) },
+                "permissions": { "canDelete": !(element % 2), "canApprove": !!(element % 2), "canTransfer": !(element % 2), "canDelegate": !(element % 2) },
             };
         });
-        cy.intercept("https://domain.api.hm.edu/domains/", {
+        cy.intercept("POST", "https://domain.api.hm.edu/portal.v1.DomainsService/ListDomains", {
             statusCode: 200,
-            body: data,
+            body: { domains: data },
         }).as("getDomains");
-        cy.intercept("https://pki.api.hm.edu/ssl/active?domain=test-0.hm.edu", {
-            statusCode: 200,
-            body: [ {
+        const active: Record<string, Array<unknown>> = {
+            "test-0.hm.edu": [{
                 "id": 12345,
-                "common_name": "test-0.hm.edu",
+                "commonName": "test-0.hm.edu",
                 "status": "Issued",
                 "serial": "Test1234",
-                "subject_alternative_names": ["test-0.hm.edu"],
-                "expires": { "seconds": 1714694399 },
-                "not_before": { "seconds": 1683072000 },
-                "issued_by": "test.test@hm.edu (EAB: Test)",
-                "created": { "seconds": 1683101517, "nanos": 943448000 },
+                "subjectAlternativeNames": ["test-0.hm.edu"],
+                "expires": "2024-05-02T23:59:59Z",
+                "notBefore": "2023-05-03T00:00:00Z",
+                "issuedBy": "test.test@hm.edu (EAB: Test)",
+                "created": "2023-05-03T08:11:57.943448Z",
                 "source": "ACME",
-                "db_id": 1,
-            },{
+                "dbId": 1,
+            }, {
                 "id": 12346,
-                "common_name": "test-0.hm.edu",
+                "commonName": "test-0.hm.edu",
                 "status": "Issued",
                 "serial": "Test12345",
-                "subject_alternative_names": ["test-0.hm.edu"],
-                "expires": { "seconds": 1714694399 },
-                "not_before": { "seconds": 1683072000 },
-                "issued_by": "test.test@hm.edu (EAB: Test)",
-                "created": { "seconds": 1683101517, "nanos": 943448000 },
+                "subjectAlternativeNames": ["test-0.hm.edu"],
+                "expires": "2024-05-02T23:59:59Z",
+                "notBefore": "2023-05-03T00:00:00Z",
+                "issuedBy": "test.test@hm.edu (EAB: Test)",
+                "created": "2023-05-03T08:11:57.943448Z",
                 "source": "ACME",
-                "db_id": 1,
+                "dbId": 1,
             }],
-        }).as("getActive");
-        cy.intercept("https://pki.api.hm.edu/ssl/active?domain=test-2.hm.edu", {
-            statusCode: 200,
-            body: [ ],
-        }).as("getActive1");
+        };
+        cy.intercept("POST", "https://pki.api.hm.edu/portal.v1.SslService/ListActiveCertificates", (req) => {
+            const domain = (req.body as { domain: string }).domain;
+            req.alias = domain == "test-0.hm.edu" ? "getActive" : "getActive1";
+            req.reply({ statusCode: 200, body: { certificates: active[domain] ?? [] } });
+        });
         cy.visit("/domains");
         cy.wait(["@getSession", "@getDomains"]);
         cy.get("#new").should("be.visible");
@@ -132,8 +133,9 @@ describe("domains", () => {
     it("domains loggedin error loading", () => {
         cy.viewport(1280, 1024);
         cy.login().as("getSession");
-        cy.intercept("https://domain.api.hm.edu/domains/", {
+        cy.intercept("POST", "https://domain.api.hm.edu/portal.v1.DomainsService/ListDomains", {
             statusCode: 500,
+            body: { code: "internal", message: "internal error" },
         }).as("getDomains");
         cy.visit("/domains");
         cy.wait(["@getSession", "@getDomains"]);

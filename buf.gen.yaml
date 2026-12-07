@@ -1,0 +1,15 @@
+# Generates the TypeScript clients of the public portal API (Connect RPC).
+#
+#   pnpm generate                                              # protos of the backend's main branch
+#   pnpm generate ../pki-portal-backend/backend/common/proto   # protos of a local checkout
+version: v2
+clean: true
+inputs:
+  - git_repo: https://github.com/hm-edu/pki-portal-backend.git
+    branch: main
+    subdir: backend/common/proto
+plugins:
+  - local: protoc-gen-es
+    out: api/gen
+    opt:
+      - target=ts

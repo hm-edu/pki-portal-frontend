@@ -1,4 +1,5 @@
 allowBuilds:
+  '@bufbuild/buf': true
   '@parcel/watcher': true
   '@sentry/cli': true
   cypress: true

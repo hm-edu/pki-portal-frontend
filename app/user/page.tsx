@@ -23,8 +23,8 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 
-import { type PortalApisListSmimeResponseCertificateDetails, SMIMEApi } from "@/api/pki/api";
-import { Configuration } from "@/api/pki/configuration";
+import { type SmimeCertificate } from "@/api/gen/portal/v1/smime_pb";
+import { smimeClient, toDate } from "@/components/api";
 import { Config } from "@/components/config";
 import { dataGridStyle } from "@/components/theme";
 
@@ -35,8 +35,8 @@ const SmimeCertificates = () => {
     const [pageModel, setPageModel] = useState<GridPaginationModel>({ page: 0, pageSize: 50 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<undefined | boolean | string>(undefined);
-    const [selection, setSelection] = useState<PortalApisListSmimeResponseCertificateDetails | undefined>(undefined);
-    const [certificates, setCertificates] = useState<Array<PortalApisListSmimeResponseCertificateDetails>>([]);
+    const [selection, setSelection] = useState<SmimeCertificate | undefined>(undefined);
+    const [certificates, setCertificates] = useState<Array<SmimeCertificate>>([]);
     const { data: session, status } = useSession();
     const [revoking, setRevoking] = useState(false);
 
@@ -44,11 +44,9 @@ const SmimeCertificates = () => {
         const item = selection;
         if (session) {
             if (item?.serial) {
-                const cfg = new Configuration({ accessToken: session.accessToken });
-                const api = new SMIMEApi(cfg, `${Config.PkiHost}`);
                 setRevoking(true);
                 try {
-                    await api.smimeRevokePost({ serial: item.serial, reason: (reason.current?.value as string) });
+                    await smimeClient(session.accessToken).revokeCertificate({ serial: item.serial, reason: (reason.current?.value as string) });
                     await load();
                     setSelection(undefined);
                     setRevoking(false);
@@ -64,23 +62,9 @@ const SmimeCertificates = () => {
     async function load() {
         if (status == "authenticated") {
             Sentry.setUser({ email: session?.user?.email?? "" });
-            const cfg = new Configuration({ accessToken: session.accessToken });
-            const api = new SMIMEApi(cfg, `${Config.PkiHost}`);
             try {
-                const response = await api.smimeGet(session.user.email ?? undefined, { timeout: 60*1000 });
-                if (response.data) {
-                    const data = [];
-                    for (const cert of response.data) {
-                        if (cert.serial) {
-                            data.push({
-                                expires: cert.expires,
-                                serial: cert.serial,
-                                status: cert.status,
-                            });
-                        }
-                    }
-                    setCertificates(data);
-                }
+                const response = await smimeClient(session.accessToken).listCertificates({ email: session.user.email ?? "" }, { timeoutMs: 60 * 1000 });
+                setCertificates(response.certificates.filter((cert) => cert.serial));
                 setLoading(false);
             } catch (error) {
                 Sentry.captureException(error);
@@ -123,11 +107,7 @@ const SmimeCertificates = () => {
         },
         {
             field: "expires", headerName: "Gültig bis", type: "date", width: 150,
-            valueGetter: (value, row) => {
-                /* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access  */
-                const mili = (row.expires.seconds as number) * 1000;
-                return value && new Date(mili);
-            },
+            valueGetter: (_value, row: SmimeCertificate) => toDate(row.expires),
         }, {
             field: "action",
             headerName: "Aktionen",
@@ -137,7 +117,7 @@ const SmimeCertificates = () => {
             flex: 1,
             minWidth: 150,
             renderCell: (params) => {
-                const row = (params.row as PortalApisListSmimeResponseCertificateDetails);
+                const row = (params.row as SmimeCertificate);
                 if (row.status !== "Revoked" && row.status !== "Expired") {
                     return <Button variant="outlined" onClick={() => {
                         setSelection(row);
@@ -155,10 +135,7 @@ const SmimeCertificates = () => {
                 <DataGrid columns={columns}
                     sx={dataGridStyle}
                     paginationModel={pageModel}
-                    getRowId={(row) =>
-                         
-                        row.serial
-                    }
+                    getRowId={(row: SmimeCertificate) => row.serial}
                     initialState={{
                         sorting: {
                             sortModel: [{ field: "notBefore", sort: "desc" }],
