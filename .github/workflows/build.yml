@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-26.04
     name: Run E2E Cypress tests
     container:
-     image: cypress/browsers:26.15.0@sha256:bcb4999afd4d718ff71d40ea30b3964c63dc8b1a2ad9809aa0cf068eca3f00e3
+     image: cypress/browsers:26.15.0@sha256:5e531942b551122c91912762c0d1e5c267a44a8802d89f12dacabc04f6d9d8ad
      options: --user 1001
     steps:
       - name: Checkout
