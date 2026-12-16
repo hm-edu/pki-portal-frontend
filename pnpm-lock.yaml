@@ -310,8 +310,8 @@ importers:
         specifier: 2.11.8
         version: 2.11.8
       '@swc/plugin-transform-imports':
-        specifier: 18.0.4
-        version: 18.0.4
+        specifier: 18.0.5
+        version: 18.0.5
       '@testing-library/cypress':
         specifier: 10.1.3
         version: 10.1.3(cypress@16.5.1)
@@ -2203,8 +2203,8 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
-  '@swc/plugin-transform-imports@18.0.4':
-    resolution: {integrity: sha512-1nVhBLONJ+dvpCRP6pDPe9rZlHVX0D53tTgaShN7dNkOOiRvdnEFigvvjnYrMgJPLf4idJBSVxhb1Gbxv7fjJw==}
+  '@swc/plugin-transform-imports@18.0.5':
+    resolution: {integrity: sha512-6weaD573E6ePaRCFhLFNPeqYy12oHbXHy5cNhCQRXtPbF7XVqvbE4k4DG+Yq+4r+nrC95KWnA8EpYoX2Tm07eA==}
 
   '@testing-library/cypress@10.1.3':
     resolution: {integrity: sha512-rVCH92TmU8idROHqCdTSp/bosIIUezihSwFfR/J2GZD0EAwyzRuYNseh54eziKJWjJ64BCXPT3X3jLO7v4yenQ==}
@@ -7048,7 +7048,7 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@swc/plugin-transform-imports@18.0.4':
+  '@swc/plugin-transform-imports@18.0.5':
     dependencies:
       '@swc/counter': 0.1.3
 
