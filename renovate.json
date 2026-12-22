@@ -1,4 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>hm-edu/renovate-config:node"]
+  "extends": ["github>hm-edu/renovate-config:node"],
+  "postUpdateOptions": ["pnpmDedupe"],
+  "packageRules": [
+    {
+      "description": "Keep npm dependencies pinned to exact versions",
+      "matchDatasources": ["npm"],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "pnpm rejects npm releases younger than 1440 minutes (minimumReleaseAge in pnpm-workspace.yaml), so a PR opened earlier fails `pnpm i --frozen-lockfile` and never automerges. Wait until the release is installable; keep this at least as long as pnpm's window.",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "1440 minutes"
+    }
+  ]
 }

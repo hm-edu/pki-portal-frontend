@@ -579,7 +579,7 @@ index 817ed1b..6ead3ac 100644
  // pkcs#9 oids
  _IN('1.2.840.113549.1.9.1', 'emailAddress');
 diff --git a/node_modules/node-forge/lib/pkcs12.js b/node_modules/node-forge/lib/pkcs12.js
-index 47f7749..6382d23 100644
+index 4351bec..66a05e4 100644
 --- a/node_modules/node-forge/lib/pkcs12.js
 +++ b/node_modules/node-forge/lib/pkcs12.js
 @@ -93,6 +93,7 @@
@@ -598,7 +598,7 @@ index 47f7749..6382d23 100644
  
  // shortcut for asn.1 & PKI API
  var asn1 = forge.asn1;
-@@ -947,7 +949,11 @@ p12.toPkcs12Asn1 = function(key, cert, password, options) {
+@@ -955,7 +957,11 @@ p12.toPkcs12Asn1 = function(key, cert, password, options) {
    var keyBag = null;
    if(key !== null) {
      // SafeBag
@@ -625,7 +625,7 @@ index 3a5d845..5a773bc 100644
        'Only wrapped ContentType Data supported.');
    }
 diff --git a/node_modules/node-forge/lib/rsa.js b/node_modules/node-forge/lib/rsa.js
-index 65f6e84..55fee6c 100644
+index 3228b6e..542e0ec 100644
 --- a/node_modules/node-forge/lib/rsa.js
 +++ b/node_modules/node-forge/lib/rsa.js
 @@ -70,6 +70,10 @@ require('./prime');
@@ -684,7 +684,7 @@ index 65f6e84..55fee6c 100644
  // validator for a DigestInfo structure
  var digestInfoValidator = {
    name: 'DigestInfo',
-@@ -1511,36 +1477,29 @@ pki.privateKeyToAsn1 = pki.privateKeyToRSAPrivateKey = function(key) {
+@@ -1552,36 +1518,29 @@ pki.privateKeyToAsn1 = pki.privateKeyToRSAPrivateKey = function(key) {
  };
  
  /**
@@ -732,7 +732,7 @@ index 65f6e84..55fee6c 100644
    // FIXME: inefficient, get a BigInteger that uses byte strings
    var n = forge.util.createBuffer(capture.publicKeyModulus).toHex();
    var e = forge.util.createBuffer(capture.publicKeyExponent).toHex();
-@@ -1549,6 +1508,31 @@ pki.publicKeyFromAsn1 = function(obj) {
+@@ -1590,6 +1549,31 @@ pki.publicKeyFromAsn1 = function(obj) {
    return pki.setRsaPublicKey(
      new BigInteger(n, 16),
      new BigInteger(e, 16));
@@ -765,7 +765,7 @@ index 65f6e84..55fee6c 100644
  
  /**
 diff --git a/node_modules/node-forge/lib/x509.js b/node_modules/node-forge/lib/x509.js
-index 11f22e2..4d29111 100644
+index 5aecd5a..e84320b 100644
 --- a/node_modules/node-forge/lib/x509.js
 +++ b/node_modules/node-forge/lib/x509.js
 @@ -144,8 +144,8 @@ _shortNames['E'] = oids['emailAddress'];
