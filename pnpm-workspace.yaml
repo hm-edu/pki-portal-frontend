@@ -4,3 +4,7 @@ allowBuilds:
   '@sentry/cli': true
   cypress: true
   sharp: true
+# Minutes a release must be public before pnpm installs it (pnpm's default,
+# spelled out). Renovate's minimumReleaseAge in renovate.json must stay at
+# least this long, otherwise its PRs fail `pnpm i --frozen-lockfile` in CI.
+minimumReleaseAge: 1440
