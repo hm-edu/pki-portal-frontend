@@ -210,8 +210,8 @@ importers:
         specifier: 11.14.1
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
       '@fontsource/fira-mono':
-        specifier: 6.0.0
-        version: 6.0.0
+        specifier: 6.0.1
+        version: 6.0.1
       '@fontsource/roboto':
         specifier: 6.0.1
         version: 6.0.1
@@ -1170,8 +1170,8 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/fira-mono@6.0.0':
-    resolution: {integrity: sha512-7LUjN4PAdBYfbcf0Z9TgQ9yj5xZsXPv+a12PfQUGDWWOF4dRoy4fk2yhMWoQ5X1ZHIehAh5sO4u4nxC1sY7Ugw==}
+  '@fontsource/fira-mono@6.0.1':
+    resolution: {integrity: sha512-41S+0CEYwJcGwj9Pz9NGTwczfUCLV4Y6n9SN+V2ViWLARBXJe77zEicATRE2XO5kT7nO07smPALc8ZoVgfiXQA==}
 
   '@fontsource/roboto@6.0.1':
     resolution: {integrity: sha512-vdcvuq21Y9QqxGDDIbS/vMvTO/XtuaTmDawxeHVno6xX2gTKclNu6JFJZchD+PIgaja1Gh+LUezJVy9A0xLAZA==}
@@ -6269,7 +6269,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/fira-mono@6.0.0': {}
+  '@fontsource/fira-mono@6.0.1': {}
 
   '@fontsource/roboto@6.0.1': {}
 
