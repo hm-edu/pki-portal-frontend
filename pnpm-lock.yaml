@@ -361,8 +361,8 @@ importers:
         specifier: 7.37.5
         version: 7.37.5(eslint@10.17.0(supports-color@8.1.1))
       eslint-plugin-testing-library:
-        specifier: 7.16.3
-        version: 7.16.3(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
+        specifier: 7.16.4
+        version: 7.16.4(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       import-in-the-middle:
         specifier: 3.7.2
         version: 3.7.2
@@ -3254,8 +3254,8 @@ packages:
     peerDependencies:
       eslint: ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7
 
-  eslint-plugin-testing-library@7.16.3:
-    resolution: {integrity: sha512-h1c8GVno1HzqQadJh1P5FS2hj5lWZV/MpqYYmnt/XQiylC85noUVT4vRE243FDCG1G4Qt5a+awLBO3GTfNb/fQ==}
+  eslint-plugin-testing-library@7.16.4:
+    resolution: {integrity: sha512-EhbkoezsHfx7rYpfAu6pn9CsAtbEHeDG+UgioIX4OUb7acIyDqT0Y9Qp61Q1yvJZy8t5hMfRyctFzIqLDVQ/tA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
@@ -8319,7 +8319,7 @@ snapshots:
       string.prototype.matchall: 4.1.0
       string.prototype.repeat: 1.0.0
 
-  eslint-plugin-testing-library@7.16.3(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3):
+  eslint-plugin-testing-library@7.16.4(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3):
     dependencies:
       '@typescript-eslint/scope-manager': 8.79.0
       '@typescript-eslint/utils': 8.79.0(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
