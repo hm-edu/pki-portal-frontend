@@ -75,7 +75,7 @@
     "eslint-config-next": "16.5.3",
     "eslint-plugin-cypress": "7.3.0",
     "eslint-plugin-react": "7.37.5",
-    "eslint-plugin-testing-library": "7.16.3",
+    "eslint-plugin-testing-library": "7.16.4",
     "import-in-the-middle": "3.7.2",
     "patch-package": "8.0.1",
     "require-in-the-middle": "8.0.1",
